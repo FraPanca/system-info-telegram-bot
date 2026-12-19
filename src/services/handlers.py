@@ -95,6 +95,36 @@ async def shutdown_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+async def reboot_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+  if not await authorized(update):
+    return
+
+  logger.warning(
+      f"Comando /reboot richiesto dall'utente {update.effective_user.id}"
+  )
+  await update.effective_message.reply_text(
+      "🛑 Riavvio del sistema in corso..."
+  )
+
+  process = await asyncio.create_subprocess_exec(
+      "sudo",
+      "shutdown",
+      "-r",
+      "now",
+      stdout=asyncio.subprocess.PIPE,
+      stderr=asyncio.subprocess.PIPE,
+  )
+  _, stderr = await process.communicate()
+
+  if process.returncode != 0:
+    errore = stderr.decode().strip()
+    logger.error(f"Errore durante il riavvio: {errore}")
+    await update.effective_message.reply_text(
+        f"⚠️ Errore durante il riavvio:\n`{errore}`",
+        parse_mode="Markdown",
+    )
+
+
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
   if not await authorized(update):
     return
@@ -102,6 +132,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
   text = (
       "/stats - mostra le metriche del sistema\n"
       "/shutdown - spegne il sistema\n"
+      "/reboot - riavvia il sistema\n"
       "/help - mostra questo messaggio"
   )
 
